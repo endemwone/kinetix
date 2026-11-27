@@ -1,97 +1,81 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+<p align="center">
+  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" height="96" alt="Kinetix Icon" />
+</p>
 
-# Getting Started
+<h1 align="center">Kinetix</h1>
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+<p align="center">
+  <strong>Offline-first, rootless Event-Condition-Action (ECA) automation engine for Android 17</strong><br/>
+  Built in native Kotlin &amp; Jetpack Compose for Google Pixel 10a (API 37)
+</p>
 
-## Step 1: Start Metro
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-17%20(API%2037)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 17" />
+  <img src="https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
+  <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
+  <img src="https://img.shields.io/badge/16%20KB%20Page%20Aligned-Verified-00C853?style=flat-square" alt="16 KB Page Aligned" />
+  <img src="https://img.shields.io/badge/:engine%20Heap-~10%20MB%20%2F%2050%20MB-80CBC4?style=flat-square" alt="Memory Budget" />
+</p>
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+---
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Screenshots (Google Pixel 10a • Android 17)
 
-```sh
-# Using npm
-npm start
+<table>
+  <tr>
+    <td align="center"><strong>Profiles &amp; Tasks</strong></td>
+    <td align="center"><strong>Rule Builder</strong></td>
+    <td align="center"><strong>Engine Telemetry</strong></td>
+    <td align="center"><strong>Execution Logs</strong></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/profiles.png" width="200" alt="Profiles & Tasks" /></td>
+    <td><img src="docs/screenshots/builder.png" width="200" alt="Rule Builder" /></td>
+    <td><img src="docs/screenshots/engine.png" width="200" alt="Engine Telemetry" /></td>
+    <td><img src="docs/screenshots/logs.png" width="200" alt="Execution Logs" /></td>
+  </tr>
+</table>
 
-# OR using Yarn
-yarn start
+---
+
+## Key Features
+
+- **Visual Profile & Task Builder:** Tasker-style *When → If → Then* workflow builder with structured form fields, battery `%` sliders, app package presets, condition logic gates (`AND`, `OR`, `NOT`), and multi-step Task actions.
+- **Isolated `:engine` Process (`< 50 MB` Budget):** Runs `EcaForegroundService` (`specialUse`) in a dedicated `android:process=":engine"` process (~10 MB heap on Pixel 10a), communicating with the Jetpack Compose `:ui` process over `IEcaEngineService` AIDL and Room WAL.
+- **Rootless Privileged Execution:**
+  - **Shizuku API (`13.1.5`):** Runs ADB-level shell commands (`am force-stop`, `svc wifi`, `settings put`) without root.
+  - **Termux Integration:** Dispatches bash/python scripts via `com.termux.RUN_COMMAND` intents.
+- **Zero `AccessibilityService` Overhead:** Uses `UsageStatsManager` + `ShizukuExecutor` for foreground app launch detection and dynamically registers `SystemEventReceiver` only for active trigger types.
+- **Android 17 Integrations:**
+  - **Floating Macro Bubbles:** `Notification.BubbleMetadata` + dynamic `ShortcutInfo` launching `BubbleMacroActivity` to fire `MANUAL_BUBBLE` workflows.
+  - **MemoryLimiter Telemetry:** Tracks `:engine` heap against the 50 MB limit and inspects `ApplicationExitInfo` (`REASON_LOW_MEMORY`).
+
+---
+
+## Architecture
+
+```
+Default Process (:ui)                   Isolated Process (:engine)
+─────────────────────                   ──────────────────────────
+MainActivity (Compose)   ── AIDL ──►    EcaForegroundService (specialUse)
+RuleBuilderScreen                       EcaGraphEvaluator (Pure-Kotlin DAG)
+WorkflowsScreen          ◄─ Room ──►    SystemEventReceiver (Dynamic)
+EngineStatusScreen          (WAL)       ActionDispatcher ─► Shizuku / Termux / WorkManager
+LogsScreen
 ```
 
-## Step 2: Build and run your app
+See [spec.md](spec.md) and [architecture.md](architecture.md) for full technical details.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+---
 
-### Android
+## Build & Deploy
 
-```sh
-# Using npm
-npm run android
+```powershell
+# Run unit tests & build debug APK
+cd android
+.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon
 
-# OR using Yarn
-yarn android
+# Install & launch on Pixel 10a
+adb install -r -d -g app\build\outputs\apk\debug\app-debug.apk
+adb shell am start -n com.kinetix.app/.ui.MainActivity
 ```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
