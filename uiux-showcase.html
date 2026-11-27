@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kinetix — Android 17 ECA Automation Engine Showcase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            oled: {
+              bg: '#060608',
+              phone: '#0A0A0C',
+              surface: '#131318',
+              surfaceHigh: '#1C1C24',
+              surfaceHighest: '#262631',
+              border: '#282834',
+            },
+            m3: {
+              primary: '#D0BCFF',
+              onPrimary: '#381E72',
+              primaryContainer: '#4F378B',
+              onPrimaryContainer: '#EADDFF',
+              secondary: '#CCC2DC',
+              secondaryContainer: '#332D41',
+              tertiary: '#80CBC4',
+              mint: '#B2DFDB',
+              onMint: '#003733',
+              tertiaryContainer: '#004D47',
+              onTertiaryContainer: '#A7F3EC',
+              amber: '#F4B400',
+              amberContainer: '#423000',
+              error: '#F2B8B5',
+              errorContainer: '#8C1D18',
+              warning: '#F5C478',
+              warningContainer: '#5C3D00',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #060608;
+      color: #E3E3E8;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom sleek scrollbars inside phone and workbench */
+    .phone-scroll::-webkit-scrollbar { width: 4px; }
+    .phone-scroll::-webkit-scrollbar-track { background: transparent; }
+    .phone-scroll::-webkit-scrollbar-thumb { background: #2A2A35; border-radius: 99px; }
+
+    /* Pixel 10a Chassis & Bezel Styling */
+    .pixel-chassis {
+      background: linear-gradient(145deg, #27272F 0%, #141418 50%, #1F1F26 100%);
+      box-shadow:
+        0 0 0 2px #363642,
+        0 25px 70px -15px rgba(0, 0, 0, 0.85),
+        0 0 60px -20px rgba(208, 188, 255, 0.16);
+    }
+
+    /* Material 3 Switch Transition */
+    .m3-switch-track { transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), border-color 0.2s; }
+    .m3-switch-thumb { transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.18s, height 0.18s, background-color 0.2s; }
+
+    /* Subtle grid background for workbench */
+    .workbench-grid {
+      background-image:
+        radial-gradient(circle at 25% 20%, rgba(208, 188, 255, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(128, 203, 196, 0.05) 0%, transparent 45%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .animate-pulse-dot { animation: pulse-dot 2s infinite ease-in-out; }
+
+    @keyframes float-bubble {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .animate-bubble { animation: float-bubble 3s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen workbench-grid selection:bg-m3-primary/30 selection:text-white">
+
+  <!-- Top Showcase Header -->
+  <header class="border-b border-oled-border/80 bg-oled-bg/85 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-m3-primaryContainer border border-m3-primary/30 flex items-center justify-center text-m3-primary shadow-inner">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-bold text-base sm:text-lg tracking-tight text-white">Kinetix <span class="text-m3-primary">v5</span></h1>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-oled-surfaceHigh text-m3-primary border border-m3-primary/25">Android 17 • API 37</span>
+            <span class="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded-full bg-m3-tertiaryContainer/60 text-m3-tertiary border border-m3-tertiary/25">:engine 9.9 MB</span>
+          </div>
+          <p class="text-xs text-zinc-400">v3/v4 Architecture + Targeted Material 3 Polish • Google Pixel 10a Live Prototype</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="toggleInspectorBtn" onclick="toggleWorkbenchMode()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-oled-surfaceHigh hover:bg-oled-surfaceHighest border border-oled-border text-zinc-200 flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-m3-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+          <span id="inspectorBtnLabel">Copyable Kotlin Compose Code</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Workbench -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 lg:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- LEFT COLUMN: Interactive Google Pixel 10a Prototype (5 cols on lg) -->
+      <div class="lg:col-span-5 flex flex-col items-center justify-center">
+        <!-- Pixel 10a Hardware Frame -->
+        <div class="pixel-chassis relative w-full max-w-[392px] h-[812px] rounded-[48px] p-[11px] select-none">
+          <!-- Side Hardware Buttons (Visual Accent) -->
+          <div class="hidden sm:block absolute -right-[4px] top-36 w-[3px] h-12 bg-zinc-600 rounded-r"></div>
+          <div class="hidden sm:block absolute -right-[4px] top-52 w-[3px] h-20 bg-zinc-600 rounded-r"></div>
+
+          <!-- Inner OLED Display -->
+          <div id="pixelScreen" class="relative w-full h-full bg-oled-phone rounded-[38px] overflow-hidden flex flex-col border border-black">
+
+            <!-- Android 17 Status Bar + Punch-Hole Camera (Edge-to-Edge Safe Clearance) -->
+            <div class="h-10 px-6 pt-2 flex items-center justify-between text-[11px] font-medium text-zinc-200 shrink-0 z-20 bg-oled-phone">
+              <span id="clockDisplay" class="font-mono tracking-tight">10:50</span>
+              <!-- Centered Pixel Punch-Hole Camera -->
+              <div class="w-3.5 h-3.5 rounded-full bg-black border border-zinc-800/80 shadow-inner"></div>
+              <div class="flex items-center gap-1.5 text-zinc-200">
+                <span id="statusWifiIcon" title="Wi-Fi Connected">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9z"/></svg>
+                </span>
+                <span id="statusBatteryText" class="font-mono text-[10px]">84%</span>
+                <div class="w-4 h-2.5 border border-zinc-400 rounded-[3px] p-[1px] flex items-center">
+                  <div id="statusBatteryBar" class="h-full bg-m3-tertiary rounded-[1px] transition-all duration-300" style="width: 84%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Kinetix Global Scaffold TopAppBar (Zero Status Bar Collision + Pinned Builder Save CTA) -->
+            <div class="px-4 py-2.5 flex items-center justify-between bg-oled-surface/95 border-b border-oled-border/70 shrink-0 z-20">
+              <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-base tracking-wider text-white">KINETIX</span>
+                <!-- Live :engine Process Telemetry Pill -->
+                <button onclick="switchTab('engine')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-m3-tertiaryContainer/40 border border-m3-tertiary/40 hover:border-m3-tertiary transition cursor-pointer">
+                  <span id="topBarEngineDot" class="w-2 h-2 rounded-full bg-m3-tertiary animate-pulse-dot"></span>
+                  <span id="topBarEngineText" class="font-mono text-[10px] font-semibold text-m3-tertiary">:engine 9.9 MB</span>
+                </button>
+              </div>
+
+              <!-- Right TopAppBar Slot: Pinned "Save" button on Builder tab, or App Bubble quick-pin elsewhere -->
+              <div id="topBarRightAction">
+                <button onclick="toggleAppBubble(true)" title="Pin Android 17 App Bubble" class="w-8 h-8 rounded-full bg-m3-secondaryContainer/70 hover:bg-m3-primaryContainer text-m3-primary flex items-center justify-center transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- In-Phone Toast / Heads-up Execution Banner -->
+            <div id="phoneToast" class="pointer-events-none absolute top-24 left-3 right-3 z-40 transform -translate-y-4 opacity-0 transition-all duration-300">
+              <div class="bg-oled-surfaceHighest/95 backdrop-blur-md border border-m3-primary/40 rounded-2xl p-3 shadow-2xl flex items-start gap-2.5">
+                <div id="phoneToastIcon" class="w-7 h-7 rounded-xl bg-m3-primaryContainer text-m3-primary flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="phoneToastTitle" class="text-xs font-semibold text-white truncate">Rule Executed</span>
+                    <span id="phoneToastBadge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-m3-tertiaryContainer text-m3-onTertiaryContainer">14ms</span>
+                  </div>
+                  <p id="phoneToastBody" class="text-[11px] text-zinc-300 mt-0.5 leading-snug"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Android 17 App Bubble Overlay (Draggable/Clickable Macro) -->
+            <div id="appBubbleOverlay" class="hidden absolute right-3 top-44 z-30 animate-bubble">
+              <div class="relative group">
+                <button onclick="fireBubbleMacro()" class="w-[52px] h-[52px] rounded-full bg-gradient-to-br from-m3-primary to-purple-500 text-m3-onPrimary shadow-[0_8px_25px_rgba(208,188,255,0.45)] border-2 border-white/25 flex flex-col items-center justify-center cursor-pointer active:scale-90 transition">
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  <span class="text-[8px] font-mono font-bold tracking-tighter uppercase">BUBBLE</span>
+                </button>
+                <button onclick="toggleAppBubble(false)" title="Dismiss Bubble" class="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-zinc-800 border border-zinc-600 text-[9px] text-zinc-300 flex items-center justify-center hover:bg-red-900 hover:text-white cursor-pointer">×</button>
+              </div>
+            </div>
+
+            <!-- Main Scrollable Viewport for Active Compose Tab -->
+            <div id="tabViewport" class="flex-1 overflow-y-auto phone-scroll px-3.5 py-3 space-y-3 relative">
+              <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Wordle Puzzle Blocker Interceptor Overlay (Triggered by Open Wordle / Wordle Battery Guard) -->
+            <div id="interceptorOverlay" class="hidden absolute inset-0 z-50 bg-oled-phone/95 backdrop-blur-md flex flex-col justify-between p-5">
+              <div class="pt-5">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-m3-errorContainer/70 text-m3-error text-[10px] font-mono mb-3">
+                  <span>● SHIZUKU INTERCEPTOR • PACKAGE LAUNCH GATED</span>
+                </div>
+                <h3 class="font-display text-xl font-bold text-white">App Launch Gated</h3>
+                <p class="text-xs text-zinc-400 mt-1">
+                  <span class="text-zinc-200 font-medium">Wordle Battery Guard</span> intercepted <code class="text-m3-primary font-mono">com.nytimes.games.wordle</code> because battery is below 30%. Complete the 5-letter prompt to unlock:
+                </p>
+              </div>
+
+              <!-- Mini Interactive Wordle Gate -->
+              <div class="bg-oled-surface border border-oled-border rounded-2xl p-4 space-y-3">
+                <div class="flex justify-between items-center text-[11px] text-zinc-400">
+                  <span>Hint: Android rootless ADB bridge</span>
+                  <span class="font-mono text-m3-tertiary">CODE: SHIZU</span>
+                </div>
+                <div class="grid grid-cols-5 gap-1.5" id="wordleTiles">
+                  <div class="h-11 rounded-lg bg-m3-tertiaryContainer/80 border border-m3-tertiary text-m3-onTertiaryContainer font-mono font-bold text-lg flex items-center justify-center">S</div>
+                  <div class="h-11 rounded-lg bg-m3-tertiaryContainer/80 border border-m3-tertiary text-m3-onTertiaryContainer font-mono font-bold text-lg flex items-center justify-center">H</div>
+                  <div class="h-11 rounded-lg bg-m3-warningContainer/70 border border-m3-warning text-m3-warning font-mono font-bold text-lg flex items-center justify-center">I</div>
+                  <div class="h-11 rounded-lg bg-oled-surfaceHigh border border-zinc-600 text-white font-mono font-bold text-lg flex items-center justify-center">Z</div>
+                  <div class="h-11 rounded-lg bg-oled-surfaceHigh border border-m3-primary text-m3-primary font-mono font-bold text-lg flex items-center justify-center animate-pulse">?</div>
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <button onclick="resolveInterceptor(true)" class="flex-1 py-2.5 rounded-xl bg-m3-mint text-m3-onMint font-semibold text-xs hover:brightness-110 transition cursor-pointer">
+                    Complete "U" & Unlock
+                  </button>
+                  <button onclick="resolveInterceptor(false)" class="px-3 py-2.5 rounded-xl bg-oled-surfaceHigh text-zinc-300 text-xs hover:bg-oled-surfaceHighest transition cursor-pointer">
+                    Force-Stop
+                  </button>
+                </div>
+              </div>
+
+              <div class="text-center text-[10px] font-mono text-zinc-500 pb-2">
+                Executed via :engine PID 8249 • Zero AccessibilityService overhead
+              </div>
+            </div>
+
+            <!-- Bottom Sheet Picker Modal (Inside Phone Frame for Builder Tab) -->
+            <div id="builderModal" class="hidden absolute inset-0 z-40 bg-black/70 backdrop-blur-[2px] flex flex-col justify-end">
+              <div class="bg-oled-surfaceHigh border-t border-oled-border rounded-t-[28px] p-4 max-h-[72%] flex flex-col shadow-2xl">
+                <div class="w-9 h-1 rounded-full bg-zinc-600 mx-auto mb-3"></div>
+                <div class="flex items-center justify-between mb-3">
+                  <h4 id="builderModalTitle" class="font-display font-semibold text-sm text-white">Select Node</h4>
+                  <button onclick="closeBuilderModal()" class="text-xs text-zinc-400 hover:text-white px-2 py-1 cursor-pointer">Close</button>
+                </div>
+                <div id="builderModalOptions" class="overflow-y-auto phone-scroll space-y-2 pb-2">
+                  <!-- Options injected dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Material 3 Bottom Navigation Bar (4 Tabs matching v3/v4: Profiles, Builder, Engine, Logs) -->
+            <nav class="h-[68px] px-2 bg-oled-surface border-t border-oled-border/70 grid grid-cols-4 items-center shrink-0 z-20">
+              <button onclick="switchTab('profiles')" data-tab="profiles" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 cursor-pointer group">
+                <div class="nav-pill w-14 h-7 rounded-full flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>
+                  </svg>
+                </div>
+                <span class="nav-label text-[10px] font-medium">Profiles</span>
+              </button>
+
+              <button onclick="switchTab('builder')" data-tab="builder" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 cursor-pointer group">
+                <div class="nav-pill w-14 h-7 rounded-full flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </div>
+                <span class="nav-label text-[10px] font-medium">Builder</span>
+              </button>
+
+              <button onclick="switchTab('engine')" data-tab="engine" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 cursor-pointer group">
+                <div class="nav-pill w-14 h-7 rounded-full flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <span class="nav-label text-[10px] font-medium">Engine</span>
+              </button>
+
+              <button onclick="switchTab('logs')" data-tab="logs" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 cursor-pointer group">
+                <div class="nav-pill w-14 h-7 rounded-full flex items-center justify-center transition-colors">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+                  </svg>
+                </div>
+                <span class="nav-label text-[10px] font-medium">Logs</span>
+              </button>
+            </nav>
+
+            <!-- Android Gesture Navigation Pill -->
+            <div class="h-4 bg-oled-surface flex items-center justify-center shrink-0">
+              <div class="w-28 h-1 rounded-full bg-zinc-600/80"></div>
+            </div>
+          </div>
+        </div>
+        <p class="text-[11px] font-mono text-zinc-500 mt-3 text-center">
+          Google Pixel 10a • :engine PID 8249 (9.9 MB) • :ui PID 8162
+        </p>
+      </div>
+
+      <!-- RIGHT COLUMN: Live OS Event Simulator & v3/v4 -> v5 Upgrade Workbench (7 cols on lg) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Panel 1: Live OS Event Simulator -->
+        <section class="bg-oled-surface border border-oled-border rounded-2xl p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-m3-primary animate-pulse"></span>
+                <h2 class="font-display font-semibold text-base text-white">Live OS Event Simulator</h2>
+              </div>
+              <p class="text-xs text-zinc-400 mt-0.5">Inject system events into <code class="text-m3-tertiary font-mono">:engine PID 8249</code> to test your rules live on the Pixel 10a prototype.</p>
+            </div>
+            <button onclick="resetSimulatedDeviceState()" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-oled-surfaceHigh hover:bg-oled-surfaceHighest border border-oled-border text-zinc-300 transition cursor-pointer">
+              Reset State
+            </button>
+          </div>
+
+          <!-- Interactive Battery Slider + Simulated Device Context Strip -->
+          <div class="p-3.5 rounded-xl bg-oled-phone border border-oled-border/80 space-y-3 mb-4">
+            <div class="flex items-center justify-between gap-3">
+              <label for="batterySlider" class="text-[11px] font-mono text-zinc-400">DEVICE BATTERY LEVEL</label>
+              <span id="simBatteryVal" class="text-xs font-mono text-m3-tertiary font-semibold">84% (Normal)</span>
+            </div>
+            <input
+              id="batterySlider"
+              type="range"
+              min="5"
+              max="100"
+              value="84"
+              oninput="setSimulatedBattery(this.value)"
+              class="w-full accent-[#D0BCFF] cursor-pointer h-1.5 bg-oled-surfaceHighest rounded-lg"
+            />
+            <div class="grid grid-cols-3 gap-2 pt-1 border-t border-oled-border/60 font-mono text-xs">
+              <div>
+                <span class="text-[10px] text-zinc-500 block">NETWORK</span>
+                <span id="simWifiVal" class="text-m3-primary font-semibold">Wi-Fi Connected</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-zinc-500 block">SHIZUKU BINDER</span>
+                <span id="simShizukuVal" class="text-m3-tertiary font-semibold">UID 2000 Ready</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-zinc-500 block">ACTIVE RECEIVERS</span>
+                <span id="simReceiversVal" class="text-zinc-200 font-semibold">3 Registered</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Trigger Simulation Buttons -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="simulateAppLaunch('com.nytimes.games.wordle', 'Wordle')" class="group text-left p-3.5 rounded-xl bg-oled-surfaceHigh hover:bg-oled-surfaceHighest border border-oled-border hover:border-m3-primary/50 transition cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-semibold text-white group-hover:text-m3-primary transition">Launch Wordle</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-m3-primaryContainer/70 text-m3-primary">APP_LAUNCH</span>
+              </div>
+              <p class="text-[11px] text-zinc-400">Opens <code class="text-zinc-300">com.nytimes.games.wordle</code>. Triggers Wordle Battery Guard if battery &lt; 30%.</p>
+            </button>
+
+            <button onclick="simulateAppLaunch('com.google.android.youtube', 'YouTube')" class="group text-left p-3.5 rounded-xl bg-oled-surfaceHigh hover:bg-oled-surfaceHighest border border-oled-border hover:border-m3-amber/50 transition cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-semibold text-white group-hover:text-m3-amber transition">Launch YouTube</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-m3-amberContainer/70 text-m3-amber">APP_LAUNCH</span>
+              </div>
+              <p class="text-[11px] text-zinc-400">Simulates foregrounding <code class="text-zinc-300">com.google.android.youtube</code> against active profiles.</p>
+            </button>
+
+            <button onclick="simulateOsEvent('WIFI_DISCONNECTED')" class="group text-left p-3.5 rounded-xl bg-oled-surfaceHigh hover:bg-oled-surfaceHighest border border-oled-border hover:border-m3-error/50 transition cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-semibold text-white group-hover:text-m3-error transition">Toggle Wi-Fi State</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-m3-errorContainer/60 text-m3-error">NETWORK_CHANGE</span>
+              </div>
+              <p class="text-[11px] text-zinc-400">Flips WLAN connection state and evaluates network-triggered profiles.</p>
+            </button>
+
+            <button onclick="simulateOsEvent('TAP_BUBBLE')" class="group text-left p-3.5 rounded-xl bg-oled-surfaceHigh hover:bg-oled-surfaceHighest border border-oled-border hover:border-m3-tertiary/50 transition cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-semibold text-white group-hover:text-m3-tertiary transition">Pin & Tap App Bubble</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-m3-tertiaryContainer/60 text-m3-tertiary">MANUAL_BUBBLE</span>
+              </div>
+              <p class="text-[11px] text-zinc-400">Fires <code class="text-zinc-300">Quick Bubble Alert</code> via Android 17 Bubble trampoline Activity.</p>
+            </button>
+          </div>
+        </section>
+
+        <!-- Panel 2: Before vs. After Polish Diff (v3/v4 -> v5 Targeted Improvements) -->
+        <section id="architecturePanel" class="bg-oled-surface border border-oled-border rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display font-semibold text-base text-white">v3/v4 → v5 Targeted UI/UX Polish Diff</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Preserves your working v3/v4 architecture while fixing the 4 exact UX pain points from your screenshots.</p>
+            </div>
+            <span class="text-[11px] font-mono text-m3-mint bg-m3-tertiaryContainer/50 border border-m3-tertiary/30 px-2.5 py-1 rounded-full">
+              4 / 4 Fixes Applied
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div class="p-3.5 rounded-xl bg-oled-phone border border-oled-border/80 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-m3-primary">1. Edge-to-Edge Safe TopAppBar</span>
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-m3-tertiaryContainer text-m3-tertiary">FIXED v2/v3</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                Added <code class="text-zinc-200">Modifier.statusBarsPadding()</code> globally so <code class="text-zinc-200">KINETIX</code> and <code class="text-m3-tertiary">:engine 9.9 MB</code> never collide with the Pixel clock or battery icons on <span class="text-zinc-200">Profiles</span> or <span class="text-zinc-200">Builder</span>.
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-oled-phone border border-oled-border/80 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-m3-mint">2. Pinned Top-Right Builder Save</span>
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-m3-tertiaryContainer text-m3-tertiary">FIXED v2</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                Moved <span class="text-white font-medium">Save</span> into the <code class="text-zinc-200">TopAppBar</code> action slot while keeping your preset chips (<code class="text-zinc-200">Wordle</code>, <code class="text-zinc-200">YouTube</code>, <code class="text-zinc-200">svc wifi disable</code>) and adding multi-step <code class="text-zinc-200">+ Add Condition / + Add Step</code>.
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-oled-phone border border-oled-border/80 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-m3-amber">3. Human-Readable Enum Mapper</span>
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-m3-tertiaryContainer text-m3-tertiary">POLISHED v3</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                Keeps your v3 card layout (<code class="text-m3-mint">Run ▶</code>, <code class="text-zinc-200">Bubble</code>, <code class="text-zinc-200">Edit</code>, Trash) while replacing screaming enums (<code class="text-zinc-500">WHEN: APP_LAUNCH</code>) with clean labels (<code class="text-zinc-200">When: App Launched • Wordle</code>).
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-oled-phone border border-oled-border/80 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-purple-300">4. Scannable Compact Log Rows</span>
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-m3-tertiaryContainer text-m3-tertiary">POLISHED v4</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                Replaces bulky full-width cards in <code class="text-zinc-200">v4_logs</code> with compact rows, status filter chips (<code class="text-zinc-200">All</code>, <code class="text-zinc-200">Executed</code>, <code class="text-zinc-200">Skipped</code>, <code class="text-zinc-200">Manual</code>), and expandable stdout traces.
+              </p>
+            </div>
+          </div>
+
+          <!-- Quick Interactive Guide -->
+          <div class="p-3.5 rounded-xl bg-m3-primaryContainer/25 border border-m3-primary/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="text-xs text-zinc-300">
+              <span class="font-semibold text-white">Try the live flow:</span> Drag the battery slider below <span class="text-m3-amber font-semibold">30%</span> and click <span class="text-m3-primary font-semibold">"Launch Wordle"</span> to test the gated Shizuku interceptor.
+            </div>
+            <button onclick="switchTab('builder')" class="shrink-0 px-3 py-1.5 rounded-lg bg-m3-primary text-m3-onPrimary font-semibold text-xs hover:brightness-110 transition cursor-pointer">
+              Inspect Builder →
+            </button>
+          </div>
+        </section>
+
+        <!-- Panel 3: Copyable Kotlin Jetpack Compose Implementation Snippet (Hidden until toggled) -->
+        <section id="tokenInspectorPanel" class="hidden bg-oled-surface border border-oled-border rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display font-semibold text-base text-white">Drop-in Kotlin Jetpack Compose Polish Code</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Hand this directly to your coding agent to upgrade <code class="text-m3-primary font-mono">KinetixApp.kt</code>.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="copyKotlinCode()" id="copyKotlinBtn" class="px-3 py-1.5 rounded-lg bg-m3-mint text-m3-onMint font-semibold text-xs hover:brightness-110 transition cursor-pointer">
+                Copy Kotlin Snippet
+              </button>
+              <button onclick="toggleWorkbenchMode()" class="text-xs text-zinc-400 hover:text-white px-2 py-1 cursor-pointer">Close</button>
+            </div>
+          </div>
+
+          <pre id="kotlinSnippetBlock" class="p-3.5 rounded-xl bg-oled-phone border border-oled-border font-mono text-[11px] text-zinc-300 overflow-x-auto max-h-[420px] leading-relaxed"><code>// 1. Edge-to-Edge Safe Global TopAppBar with Pinned Builder Save CTA
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun KinetixTopBar(
+    currentRoute: String,
+    engineHeapMb: Float,
+    isEngineRunning: Boolean,
+    onEnginePillClick: () -&gt; Unit,
+    onSaveRuleClick: () -&gt; Unit
+) {
+    TopAppBar(
+        modifier = Modifier.statusBarsPadding(), // Fixes v2/v3 status bar overlap
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF131318)),
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("KINETIX", fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Color.White)
+                Surface(
+                    onClick = onEnginePillClick,
+                    shape = CircleShape,
+                    color = Color(0xFF004D47).copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, Color(0xFF80CBC4).copy(alpha = 0.4f))
+                ) {
+                    Text(
+                        text = if (isEngineRunning) "● :engine ${"%.1f".format(engineHeapMb)} MB" else "● :engine STOPPED",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = Color(0xFF80CBC4)
+                    )
+                }
+            }
+        },
+        actions = {
+            if (currentRoute == "builder") {
+                Button(
+                    onClick = onSaveRuleClick,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD0BCFF), contentColor = Color(0xFF381E72)),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Text("Save", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    )
+}
+
+// 2. Human-Readable Enum Mapper (Replaces raw ENUM_CAPS in Profile cards & Logs)
+fun TriggerType.toDisplayLabel(param: String): String = when (this) {
+    TriggerType.APP_LAUNCH -&gt; "When: App Launched • ${param.substringAfterLast('.').replaceFirstChar { it.uppercase() }}"
+    TriggerType.BATTERY_LEVEL -&gt; "When: Battery &lt; $param%"
+    TriggerType.NETWORK_CHANGE -&gt; "When: Wi-Fi Disconnected"
+    TriggerType.MANUAL_BUBBLE -&gt; "When: Floating Bubble Tap"
+    TriggerType.BOOT_COMPLETED -&gt; "When: System Boot"
+}
+
+// 3. Compact Scannable Execution Log Row (Replaces heavy v4 log cards)
+@Composable
+fun CompactExecutionLogRow(log: ExecutionLogEntity, onClick: () -&gt; Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFF131318),
+        border = BorderStroke(1.dp, Color(0xFF282834))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            StatusBadgePill(status = log.status) // EXECUTED (Mint) | SKIPPED (Amber) | MANUAL_RUN (Violet)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(log.workflowTitle, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+                Text(log.summary, style = MaterialTheme.typography.bodySmall, color = Color(0xFFA1A1AA), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(log.formattedTime, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace, color = Color(0xFF71717A))
+        }
+    }
+}</code></pre>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // KINETIX v5 STATE & REAL-TIME ECA ENGINE SIMULATOR
+    // =========================================================================
+    const state = {
+      activeTab: 'profiles',
+      profileFilter: 'ALL',
+      logFilter: 'ALL',
+      inspectorVisible: false,
+      bubblePinned: false,
+
+      // Simulated Pixel 10a OS Snapshot
+      device: {
+        battery: 84,
+        wifiConnected: true,
+        foregroundApp: 'com.kinetix.app'
+      },
+
+      // :engine Isolated Process Telemetry (Matching s3_engine.png: PID 8249 @ 9.9 MB)
+      engine: {
+        running: true,
+        pid: 8249,
+        uiPid: 8162,
+        shizukuConnected: true,
+        baseHeapMb: 9.44,
+        transientSpikeMb: 0
+      },
+
+      // Profiles (Preserving v3_profiles.png profiles + rich human-readable labels)
+      profiles: [
+        {
+          id: 'wf-wordle',
+          name: 'Wordle Battery Guard',
+          description: 'Force-stops Wordle via Shizuku when battery < 30%',
+          enabled: true,
+          isBubbleMacro: false,
+          logicGate: 'AND',
+          deferWorkManager: false,
+          triggers: [
+            { type: 'APP_LAUNCH', param: 'com.nytimes.games.wordle', receiver: 'TaskStackObserver' }
+          ],
+          conditions: [
+            { id: 'c1', type: 'BATTERY_BELOW', param: '30', enabled: true }
+          ],
+          actions: [
+            { id: 'a1', type: 'SHIZUKU_SHELL', command: 'am force-stop com.nytimes.games.wordle' }
+          ]
+        },
+        {
+          id: 'wf-quick-bubble',
+          name: 'Quick Bubble Alert',
+          description: 'Tap floating Android 17 bubble to post confirmation alert',
+          enabled: true,
+          isBubbleMacro: true,
+          logicGate: 'AND',
+          deferWorkManager: false,
+          triggers: [
+            { type: 'MANUAL_BUBBLE', param: 'BubbleShortcut', receiver: 'BubbleShortcutReceiver' }
+          ],
+          conditions: [],
+          actions: [
+            { id: 'a2', type: 'POST_NOTIFICATION', command: 'Notification posted: Kinetix Macro' }
+          ]
+        },
+        {
+          id: 'wf-wifi-guard',
+          name: 'Cellular Battery Saver',
+          description: 'Disables Wi-Fi radio via Shizuku when WLAN disconnects',
+          enabled: true,
+          isBubbleMacro: false,
+          logicGate: 'AND',
+          deferWorkManager: false,
+          triggers: [
+            { type: 'NETWORK_CHANGE', param: 'WLAN_LOST', receiver: 'CONNECTIVITY_CHANGE' }
+          ],
+          conditions: [
+            { id: 'c3', type: 'SHIZUKU_READY', param: 'UID 2000', enabled: true }
+          ],
+          actions: [
+            { id: 'a3', type: 'SHIZUKU_SHELL', command: 'svc wifi disable' }
+          ]
+        }
+      ],
+
+      // Active Draft in Rule Builder Tab
+      builderDraft: null,
+
+      // Execution Logs (Upgraded from v4_logs.png into compact scannable entries)
+      logs: [
+        {
+          id: 'log-1',
+          workflowId: 'wf_quick_bubble',
+          workflowTitle: 'Quick Bubble Alert',
+          status: 'EXECUTED',
+          timestamp: '22:50:05',
+          summary: 'Notification posted: Kinetix Macro',
+          details: 'Trigger: MANUAL_BUBBLE (BubbleMacroActivity)\nAction: NotificationManager.notify(id=1042) → 6ms',
+          expanded: false
+        },
+        {
+          id: 'log-2',
+          workflowId: 'wf_quick_bubble',
+          workflowTitle: 'Quick Bubble Alert',
+          status: 'MANUAL_RUN',
+          timestamp: '22:48:37',
+          summary: "Running 1 task step(s) for 'Quick Bubble Alert'",
+          details: 'Initiated from Profiles card [Run ▶] button on :ui PID 8162 → IPC dispatched to :engine PID 8249.',
+          expanded: false
+        },
+        {
+          id: 'log-3',
+          workflowId: 'wf_wordle_guard',
+          workflowTitle: 'Wordle Battery Guard',
+          status: 'SKIPPED',
+          timestamp: '22:41:12',
+          summary: 'Condition Battery < 30% evaluated FALSE (Current: 84%)',
+          details: 'Trigger: APP_LAUNCH (com.nytimes.games.wordle)\nGate: BATTERY_BELOW(30) == false → Action skipped (1ms).',
+          expanded: false
+        }
+      ],
+
+      // Historical ApplicationExitInfo records
+      exitHistory: [
+        {
+          reason: 'REASON_LOW_MEMORY Exits: 0',
+          badge: 'HEALTHY',
+          detail: ':engine isolated at 9.9 MB / 50.0 MB budget • Last exit: None',
+          time: 'Current session'
+        },
+        {
+          reason: 'Process Isolation Active',
+          badge: 'PID 8249',
+          detail: ':ui heap (~40.9 MB) is completely released when Compose UI closes',
+          time: 'Android 17 Verified'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // ENUM-TO-LABEL MAPPER (Polish Upgrade #3)
+    // =========================================================================
+    function formatTriggerBadge(t) {
+      if (t.type === 'APP_LAUNCH') {
+        const shortApp = t.param.includes('wordle') ? 'Wordle'
+          : t.param.includes('youtube') ? 'YouTube'
+          : t.param.includes('chrome') ? 'Chrome'
+          : t.param.includes('settings') ? 'Settings'
+          : t.param.split('.').pop();
+        return `When: App Launched • ${shortApp}`;
+      }
+      if (t.type === 'BATTERY_LEVEL') return `When: Battery < ${t.param}%`;
+      if (t.type === 'NETWORK_CHANGE') return `When: Wi-Fi Disconnected`;
+      if (t.type === 'MANUAL_BUBBLE') return `When: Bubble Macro Tap`;
+      return `When: ${t.type}`;
+    }
+
+    function formatConditionBadge(c) {
+      if (c.type === 'BATTERY_BELOW') return `If: Battery < ${c.param}%`;
+      if (c.type === 'WIFI_CONNECTED') return `If: Wi-Fi Connected`;
+      if (c.type === 'SHIZUKU_READY') return `If: Shizuku Active`;
+      return `If: ${c.type}`;
+    }
+
+    function loadProfileIntoBuilder(wfId) {
+      if (!wfId) {
+        state.builderDraft = {
+          id: 'wf-' + Date.now(),
+          name: 'New Profile',
+          description: 'Tasker-style ECA automation',
+          enabled: true,
+          isBubbleMacro: false,
+          logicGate: 'AND',
+          deferWorkManager: false,
+          triggers: [{ type: 'APP_LAUNCH', param: 'com.nytimes.games.wordle', receiver: 'TaskStackObserver' }],
+          conditions: [],
+          actions: [{ id: 'a-' + Date.now(), type: 'SHIZUKU_SHELL', command: 'svc wifi disable' }]
+        };
+      } else {
+        const found = state.profiles.find(w => w.id === wfId);
+        state.builderDraft = JSON.parse(JSON.stringify(found));
+      }
+    }
+    loadProfileIntoBuilder('wf-wordle');
+
+    // =========================================================================
+    // COMPUTED TELEMETRY & TOP APP BAR SLOT
+    // =========================================================================
+    function getActiveReceivers() {
+      const set = new Set();
+      state.profiles.filter(w => w.enabled).forEach(w => {
+        w.triggers.forEach(t => set.add(t.receiver));
+      });
+      return Array.from(set);
+    }
+
+    function getCurrentHeapMb() {
+      if (!state.engine.running) return 0.0;
+      const enabledCount = state.profiles.filter(w => w.enabled).length;
+      const raw = state.engine.baseHeapMb + (enabledCount * 0.15) + state.engine.transientSpikeMb;
+      return Math.min(49.8, Number(raw.toFixed(1)));
+    }
+
+    function updateTelemetryDisplays() {
+      const heap = getCurrentHeapMb();
+      const receivers = getActiveReceivers();
+
+      // Top bar inside phone
+      const topDot = document.getElementById('topBarEngineDot');
+      const topText = document.getElementById('topBarEngineText');
+      if (state.engine.running) {
+        topDot.className = 'w-2 h-2 rounded-full bg-m3-tertiary animate-pulse-dot';
+        topText.textContent = `:engine ${heap.toFixed(1)} MB`;
+      } else {
+        topDot.className = 'w-2 h-2 rounded-full bg-m3-error';
+        topText.textContent = ':engine STOPPED';
+      }
+
+      // Phone Status Bar
+      document.getElementById('statusBatteryText').textContent = `${state.device.battery}%`;
+      const batBar = document.getElementById('statusBatteryBar');
+      batBar.style.width = `${state.device.battery}%`;
+      batBar.className = `h-full rounded-[1px] transition-all duration-300 ${state.device.battery < 30 ? 'bg-m3-amber' : 'bg-m3-tertiary'}`;
+
+      const wifiIcon = document.getElementById('statusWifiIcon');
+      wifiIcon.style.opacity = state.device.wifiConnected ? '1' : '0.28';
+
+      // Workbench Context Strip
+      const batLabel = document.getElementById('simBatteryVal');
+      batLabel.textContent = `${state.device.battery}% (${state.device.battery < 30 ? 'Guard Armed < 30%' : 'Normal'})`;
+      batLabel.className = state.device.battery < 30 ? 'text-xs font-mono text-m3-amber font-semibold' : 'text-xs font-mono text-m3-tertiary font-semibold';
+
+      document.getElementById('simWifiVal').textContent = state.device.wifiConnected ? 'Wi-Fi Connected' : 'Disconnected';
+      document.getElementById('simWifiVal').className = state.device.wifiConnected ? 'text-m3-primary font-semibold' : 'text-m3-error font-semibold';
+
+      document.getElementById('simShizukuVal').textContent = state.engine.shizukuConnected ? 'UID 2000 Ready' : 'Offline';
+      document.getElementById('simShizukuVal').className = state.engine.shizukuConnected ? 'text-m3-tertiary font-semibold' : 'text-m3-error font-semibold';
+
+      document.getElementById('simReceiversVal').textContent = `${receivers.length} Registered`;
+    }
+
+    function updateTopBarActionSlot() {
+      const slot = document.getElementById('topBarRightAction');
+      if (state.activeTab === 'builder') {
+        slot.innerHTML = `
+          <button onclick="saveBuilderRule()" class="px-3.5 py-1.5 rounded-full bg-m3-primary text-m3-onPrimary font-semibold text-xs hover:brightness-110 active:scale-95 transition shadow-md cursor-pointer">
+            Save
+          </button>
+        `;
+      } else {
+        slot.innerHTML = `
+          <button onclick="toggleAppBubble(true)" title="Pin Android 17 App Bubble" class="w-8 h-8 rounded-full bg-m3-secondaryContainer/70 hover:bg-m3-primaryContainer text-m3-primary flex items-center justify-center transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </button>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // NAVIGATION & TOASTS
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName;
+        const pill = btn.querySelector('.nav-pill');
+        const label = btn.querySelector('.nav-label');
+        if (isTarget) {
+          pill.className = 'nav-pill w-14 h-7 rounded-full flex items-center justify-center transition-colors bg-m3-secondaryContainer text-m3-onPrimaryContainer';
+          label.className = 'nav-label text-[10px] font-semibold text-white';
+        } else {
+          pill.className = 'nav-pill w-14 h-7 rounded-full flex items-center justify-center transition-colors text-zinc-400 group-hover:text-zinc-200';
+          label.className = 'nav-label text-[10px] font-medium text-zinc-400';
+        }
+      });
+      updateTopBarActionSlot();
+      renderActiveTab();
+    }
+
+    let toastTimer = null;
+    function showPhoneToast(title, body, badge = 'OK', isError = false) {
+      const toast = document.getElementById('phoneToast');
+      document.getElementById('phoneToastTitle').textContent = title;
+      document.getElementById('phoneToastBody').textContent = body;
+      const badgeEl = document.getElementById('phoneToastBadge');
+      badgeEl.textContent = badge;
+      badgeEl.className = isError
+        ? 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-m3-errorContainer text-m3-error'
+        : 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-m3-tertiaryContainer text-m3-onTertiaryContainer';
+
+      toast.classList.remove('-translate-y-4', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('-translate-y-4', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3200);
+    }
+
+    function toggleWorkbenchMode() {
+      state.inspectorVisible = !state.inspectorVisible;
+      document.getElementById('architecturePanel').classList.toggle('hidden', state.inspectorVisible);
+      document.getElementById('tokenInspectorPanel').classList.toggle('hidden', !state.inspectorVisible);
+      document.getElementById('inspectorBtnLabel').textContent = state.inspectorVisible
+        ? 'Back to v3/v4 → v5 Diff'
+        : 'Copyable Kotlin Compose Code';
+    }
+
+    function copyKotlinCode() {
+      const codeText = document.getElementById('kotlinSnippetBlock').innerText;
+      const textarea = document.createElement('textarea');
+      textarea.value = codeText;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+
+      const btn = document.getElementById('copyKotlinBtn');
+      btn.textContent = 'Copied to Clipboard ✓';
+      setTimeout(() => { btn.textContent = 'Copy Kotlin Snippet'; }, 2000);
+    }
+
+    // =========================================================================
+    // TAB 1: PROFILES (v3 Card UX + Human-Readable Badges)
+    // =========================================================================
+    function renderProfilesTab(container) {
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono font-semibold tracking-wider text-zinc-400">PROFILES & TASKS</span>
+          <span class="text-[10px] font-mono text-zinc-500">${state.profiles.filter(p => p.enabled).length} active</span>
+        </div>
+
+        <div class="space-y-3 pb-16">
+          ${state.profiles.map(wf => {
+            const triggerText = wf.triggers[0] ? formatTriggerBadge(wf.triggers[0]) : 'When: Manual';
+            const condText = wf.conditions.filter(c => c.enabled)[0]
+              ? formatConditionBadge(wf.conditions.filter(c => c.enabled)[0])
+              : null;
+            const stepCount = wf.actions.length;
+
+            return `
+              <div class="bg-oled-surface border ${wf.enabled ? 'border-oled-border' : 'border-oled-border/50 opacity-75'} rounded-2xl p-3.5 transition hover:border-zinc-700 space-y-3">
+                <!-- Title + Description + Top-Right M3 Switch -->
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex-1 min-w-0">
+                    <h3 class="font-display font-bold text-[15px] text-white truncate">${wf.name}</h3>
+                    <p class="text-xs text-zinc-400 mt-0.5 leading-snug">${wf.description}</p>
+                  </div>
+
+                  <button onclick="toggleProfile('${wf.id}')" aria-label="Toggle ${wf.name}" class="m3-switch-track w-11 h-6 rounded-full p-0.5 flex items-center shrink-0 cursor-pointer ${wf.enabled ? 'bg-m3-primary' : 'bg-oled-surfaceHighest border border-zinc-600'}">
+                    <span class="m3-switch-thumb rounded-full block ${wf.enabled ? 'w-4 h-4 bg-m3-onPrimary translate-x-5' : 'w-3.5 h-3.5 bg-zinc-400 translate-x-0.5'}"></span>
+                  </button>
+                </div>
+
+                <!-- Human-Readable ECA Badge Pills (Upgrade #3) -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] font-medium px-2.5 py-1 rounded-lg bg-m3-primaryContainer/40 text-m3-primary border border-m3-primary/35">
+                    ${triggerText}
+                  </span>
+                  ${condText ? `
+                    <span class="text-[10px] font-medium px-2.5 py-1 rounded-lg bg-m3-amberContainer/40 text-m3-amber border border-m3-amber/35">
+                      ${condText}
+                    </span>
+                  ` : ''}
+                  <span class="text-[10px] font-medium px-2.5 py-1 rounded-lg bg-m3-tertiaryContainer/40 text-m3-tertiary border border-m3-tertiary/35">
+                    Then: ${stepCount} ${stepCount === 1 ? 'step' : 'steps'}
+                  </span>
+                </div>
+
+                <!-- Direct Card Actions Row (Preserving v3: Run ▶, Bubble, Edit, Delete) -->
+                <div class="flex items-center justify-between gap-1.5 pt-0.5">
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="executeWorkflowManual('${wf.id}')" class="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-m3-mint text-m3-onMint font-semibold text-xs hover:brightness-110 active:scale-95 transition cursor-pointer">
+                      <span>Run</span>
+                      <span class="text-[10px]">▶</span>
+                    </button>
+                    <button onclick="pinProfileBubble('${wf.id}')" class="px-3 py-1.5 rounded-full bg-oled-surfaceHigh hover:bg-oled-surfaceHighest border border-oled-border text-zinc-200 font-medium text-xs transition cursor-pointer">
+                      Bubble
+                    </button>
+                    <button onclick="loadProfileIntoBuilder('${wf.id}'); switchTab('builder')" class="px-3 py-1.5 rounded-full bg-oled-surfaceHigh hover:bg-oled-surfaceHighest border border-oled-border text-zinc-200 font-medium text-xs transition cursor-pointer">
+                      Edit
+                    </button>
+                  </div>
+
+                  <button onclick="deleteProfile('${wf.id}')" title="Delete Profile" class="p-1.5 rounded-full text-zinc-400 hover:text-m3-error hover:bg-m3-errorContainer/30 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Material 3 Square-Rounded Floating Action Button (+) -->
+        <button onclick="loadProfileIntoBuilder(null); switchTab('builder')" title="Create New Profile" class="sticky bottom-2 ml-auto w-13 h-13 w-[52px] h-[52px] rounded-2xl bg-m3-primary text-m3-onPrimary flex items-center justify-center shadow-[0_6px_20px_rgba(208,188,255,0.35)] hover:brightness-110 active:scale-95 transition cursor-pointer">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+      `;
+    }
+
+    function toggleProfile(wfId) {
+      const wf = state.profiles.find(w => w.id === wfId);
+      if (!wf) return;
+      wf.enabled = !wf.enabled;
+      updateTelemetryDisplays();
+      renderActiveTab();
+      showPhoneToast(
+        wf.enabled ? 'Profile Enabled' : 'Profile Paused',
+        `${wf.name} • ${getActiveReceivers().length} dynamic receivers active`,
+        wf.enabled ? 'ACTIVE' : 'PAUSED'
+      );
+    }
+
+    function deleteProfile(wfId) {
+      if (state.profiles.length <= 1) {
+        showPhoneToast('Cannot Delete', 'Keep at least one active profile in demo.', 'GUARD', true);
+        return;
+      }
+      const idx = state.profiles.findIndex(w => w.id === wfId);
+      if (idx >= 0) {
+        const removed = state.profiles.splice(idx, 1)[0];
+        updateTelemetryDisplays();
+        renderActiveTab();
+        showPhoneToast('Profile Deleted', `Removed "${removed.name}" from Room DB`, 'DELETED');
+      }
+    }
+
+    function pinProfileBubble(wfId) {
+      const wf = state.profiles.find(w => w.id === wfId);
+      toggleAppBubble(true);
+      showPhoneToast('Android 17 Bubble Pinned', `Floating shortcut bound to "${wf?.name || 'Macro'}"`, 'BUBBLE');
+    }
+
+    // =========================================================================
+    // TAB 2: BUILDER (Preserving v2 Presets + Multi-Step & Pinned TopBar Save)
+    // =========================================================================
+    function renderBuilderTab(container) {
+      const draft = state.builderDraft;
+      const trig = draft.triggers[0];
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono font-semibold tracking-wider text-zinc-400">PROFILE & TASK BUILDER</span>
+          <span class="text-[10px] font-mono text-m3-primary">TopBar Save Pinned ↑</span>
+        </div>
+
+        <!-- Profile Name & Description Outlined Fields -->
+        <div class="space-y-2.5">
+          <div class="bg-oled-phone border border-oled-border rounded-xl px-3 py-2 focus-within:border-m3-primary">
+            <label class="text-[10px] text-zinc-400 block">Profile Name</label>
+            <input
+              type="text"
+              value="${draft.name}"
+              oninput="state.builderDraft.name = this.value"
+              class="w-full bg-transparent text-sm text-white font-medium focus:outline-none mt-0.5"
+            />
+          </div>
+
+          <div class="bg-oled-phone border border-oled-border rounded-xl px-3 py-2 focus-within:border-m3-primary">
+            <label class="text-[10px] text-zinc-400 block">Description</label>
+            <input
+              type="text"
+              value="${draft.description}"
+              oninput="state.builderDraft.description = this.value"
+              class="w-full bg-transparent text-xs text-zinc-200 focus:outline-none mt-0.5"
+            />
+          </div>
+        </div>
+
+        <!-- 1. WHEN (EVENT TRIGGER) — Keeping v2's App Package Input & Quick-Tap Presets -->
+        <div class="bg-oled-surface border border-m3-primary/40 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] font-bold text-m3-primary">1. WHEN (EVENT TRIGGER)</span>
+            <button onclick="openBuilderModal('TRIGGER')" class="text-[11px] font-semibold text-white hover:text-m3-primary cursor-pointer">
+              Change: ${trig.type}
+            </button>
+          </div>
+
+          <div class="bg-oled-phone border border-oled-border rounded-xl px-3 py-2">
+            <label class="text-[10px] text-zinc-400 block">
+              ${trig.type === 'APP_LAUNCH' ? 'Target App Package' : trig.type === 'BATTERY_LEVEL' ? 'Battery Threshold (%)' : 'Trigger Parameter'}
+            </label>
+            <input
+              type="text"
+              value="${trig.param}"
+              oninput="state.builderDraft.triggers[0].param = this.value"
+              class="w-full bg-transparent text-xs font-mono text-white focus:outline-none mt-0.5"
+            />
+          </div>
+
+          ${trig.type === 'APP_LAUNCH' ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                { label: 'Wordle', pkg: 'com.nytimes.games.wordle' },
+                { label: 'YouTube', pkg: 'com.google.android.youtube' },
+                { label: 'Chrome', pkg: 'com.android.chrome' },
+                { label: 'Settings', pkg: 'com.android.settings' }
+              ].map(preset => {
+                const selected = trig.param === preset.pkg;
+                return `<button onclick="state.builderDraft.triggers[0].param='${preset.pkg}'; renderActiveTab()" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${selected ? 'bg-m3-secondaryContainer text-white border-m3-primary/40' : 'bg-oled-phone text-zinc-300 border-oled-border hover:border-zinc-600'}">${preset.label}</button>`;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 2. IF (CONDITION GATE) — Preserving v2 Chips + Multi-Condition AND/OR Toggle -->
+        <div class="bg-oled-surface border border-m3-amber/45 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] font-bold text-m3-amber">2. IF (CONDITION GATE)</span>
+            <div class="flex items-center gap-1.5">
+              ${draft.conditions.length > 1 ? `
+                <button onclick="state.builderDraft.logicGate = state.builderDraft.logicGate === 'AND' ? 'OR' : 'AND'; renderActiveTab()" class="px-2 py-0.5 rounded bg-m3-amberContainer text-m3-amber font-mono text-[10px] font-bold cursor-pointer">
+                  Gate: ${draft.logicGate}
+                </button>
+              ` : ''}
+              <button onclick="openBuilderModal('CONDITION')" class="text-[11px] font-semibold text-m3-amber hover:underline cursor-pointer">
+                + Add Condition
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Condition Preset Pills (from v2_builder.png) -->
+          <div class="flex flex-wrap gap-1.5">
+            ${[
+              { type: 'ALWAYS', label: 'ALWAYS', param: '' },
+              { type: 'BATTERY_BELOW', label: 'BATTERY_BELOW', param: '30' },
+              { type: 'WIFI_CONNECTED', label: 'WIFI_CONNECTED', param: 'true' }
+            ].map(pill => {
+              const isAlways = pill.type === 'ALWAYS' && draft.conditions.length === 0;
+              const isSelected = pill.type !== 'ALWAYS' && draft.conditions.some(c => c.type === pill.type);
+              const active = isAlways || isSelected;
+              return `<button onclick="toggleConditionPreset('${pill.type}', '${pill.param}')" class="px-2.5 py-1 rounded-lg font-mono text-[10px] font-medium border transition cursor-pointer ${active ? 'bg-m3-secondaryContainer text-white border-m3-amber/50' : 'bg-oled-phone text-zinc-300 border-oled-border'}">${pill.label}</button>`;
+            }).join('')}
+          </div>
+
+          ${draft.conditions.length > 0 ? `
+            <div class="space-y-1.5 pt-1">
+              ${draft.conditions.map((c, idx) => `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-oled-phone border border-oled-border">
+                  <span class="text-xs text-zinc-200">${formatConditionBadge(c)}</span>
+                  <button onclick="state.builderDraft.conditions.splice(${idx}, 1); renderActiveTab()" class="text-zinc-500 hover:text-m3-error text-xs px-1 cursor-pointer">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 3. THEN (TASK STEPS) — Preserving v2 Shell Presets + Multi-Step Sequence -->
+        <div class="bg-oled-surface border border-m3-tertiary/45 rounded-2xl p-3.5 space-y-2.5 mb-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] font-bold text-m3-tertiary">3. THEN (TASK STEPS)</span>
+            <button onclick="openBuilderModal('ACTION')" class="text-[11px] font-semibold text-m3-tertiary hover:underline cursor-pointer">
+              + Add Step
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            ${draft.actions.map((a, idx) => `
+              <div class="p-2.5 rounded-xl bg-oled-phone border border-oled-border space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-m3-tertiary">Step ${idx + 1} • ${a.type}</span>
+                  ${draft.actions.length > 1 ? `
+                    <button onclick="state.builderDraft.actions.splice(${idx}, 1); renderActiveTab()" class="text-zinc-500 hover:text-m3-error text-xs px-1 cursor-pointer">✕</button>
+                  ` : ''}
+                </div>
+
+                <div class="bg-oled-surface border border-oled-border/80 rounded-lg px-2.5 py-1.5">
+                  <label class="text-[9px] text-zinc-400 block">Command / Payload</label>
+                  <input
+                    type="text"
+                    value="${a.command}"
+                    oninput="state.builderDraft.actions[${idx}].command = this.value"
+                    class="w-full bg-transparent text-xs font-mono text-white focus:outline-none mt-0.5"
+                  />
+                </div>
+
+                ${a.type === 'SHIZUKU_SHELL' ? `
+                  <div class="flex flex-wrap gap-1.5">
+                    ${['svc wifi disable', 'svc wifi enable', 'am force-stop com.nytimes.games.wordle'].map(cmd => `
+                      <button onclick="state.builderDraft.actions[${idx}].command='${cmd}'; renderActiveTab()" class="px-2 py-1 rounded-md font-mono text-[10px] border transition cursor-pointer ${a.command === cmd ? 'bg-m3-secondaryContainer text-white border-m3-tertiary/40' : 'bg-oled-surface text-zinc-400 border-oled-border'}">${cmd}</button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Defer via WorkManager Toggle (from v2_builder.png) -->
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs text-zinc-300">Defer via WorkManager</span>
+            <button onclick="state.builderDraft.deferWorkManager = !state.builderDraft.deferWorkManager; renderActiveTab()" class="m3-switch-track w-10 h-5 rounded-full p-0.5 flex items-center cursor-pointer ${draft.deferWorkManager ? 'bg-m3-tertiary' : 'bg-oled-surfaceHighest border border-zinc-600'}">
+              <span class="m3-switch-thumb rounded-full block ${draft.deferWorkManager ? 'w-3.5 h-3.5 bg-m3-onMint translate-x-5' : 'w-3 h-3 bg-zinc-400 translate-x-0.5'}"></span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleConditionPreset(type, param) {
+      if (type === 'ALWAYS') {
+        state.builderDraft.conditions = [];
+      } else {
+        const idx = state.builderDraft.conditions.findIndex(c => c.type === type);
+        if (idx >= 0) {
+          state.builderDraft.conditions.splice(idx, 1);
+        } else {
+          state.builderDraft.conditions.push({ id: 'c-' + Date.now(), type, param, enabled: true });
+        }
+      }
+      renderActiveTab();
+    }
+
+    function openBuilderModal(category) {
+      const modal = document.getElementById('builderModal');
+      const title = document.getElementById('builderModalTitle');
+      const list = document.getElementById('builderModalOptions');
+
+      const catalog = {
+        TRIGGER: [
+          { type: 'APP_LAUNCH', param: 'com.nytimes.games.wordle', receiver: 'TaskStackObserver', desc: 'Fires when target package moves to foreground' },
+          { type: 'BATTERY_LEVEL', param: '30', receiver: 'ACTION_BATTERY_CHANGED', desc: 'Fires when battery crosses threshold' },
+          { type: 'NETWORK_CHANGE', param: 'WLAN_LOST', receiver: 'CONNECTIVITY_CHANGE', desc: 'Fires on Wi-Fi disconnect/connect' },
+          { type: 'MANUAL_BUBBLE', param: 'BubbleShortcut', receiver: 'BubbleShortcutReceiver', desc: 'Fires when Android 17 floating Bubble is tapped' }
+        ],
+        CONDITION: [
+          { type: 'BATTERY_BELOW', param: '30', enabled: true, desc: 'True when device battery is under 30%' },
+          { type: 'WIFI_CONNECTED', param: 'true', enabled: true, desc: 'True when connected to WLAN' },
+          { type: 'SHIZUKU_READY', param: 'UID 2000', enabled: true, desc: 'True when Shizuku ADB binder is active' }
+        ],
+        ACTION: [
+          { type: 'SHIZUKU_SHELL', command: 'am force-stop com.nytimes.games.wordle', desc: 'Execute rootless ADB shell command' },
+          { type: 'TERMUX_SCRIPT', command: '~/scripts/ride_telemetry.sh', desc: 'Broadcast RUN_COMMAND intent to Termux' },
+          { type: 'POST_NOTIFICATION', command: 'Notification posted: Kinetix Macro', desc: 'Post confirmation alert notification' }
+        ]
+      };
+
+      title.textContent = category === 'TRIGGER' ? 'Select Event Trigger' : category === 'CONDITION' ? 'Add Condition Gate' : 'Add Task Step';
+      list.innerHTML = catalog[category].map(item => `
+        <button onclick='applyBuilderSelection("${category}", ${JSON.stringify(item)})' class="w-full text-left p-3 rounded-xl bg-oled-surface hover:bg-oled-surfaceHighest border border-oled-border transition cursor-pointer">
+          <div class="text-xs font-semibold text-white font-mono">${item.type}</div>
+          <div class="text-[11px] text-zinc-400 mt-0.5">${item.desc}</div>
+        </button>
+      `).join('');
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeBuilderModal() {
+      document.getElementById('builderModal').classList.add('hidden');
+    }
+
+    function applyBuilderSelection(category, item) {
+      if (category === 'TRIGGER') {
+        state.builderDraft.triggers[0] = { type: item.type, param: item.param, receiver: item.receiver };
+      } else if (category === 'CONDITION') {
+        state.builderDraft.conditions.push({ id: 'c-' + Date.now(), type: item.type, param: item.param, enabled: true });
+      } else if (category === 'ACTION') {
+        state.builderDraft.actions.push({ id: 'a-' + Date.now(), type: item.type, command: item.command });
+      }
+      closeBuilderModal();
+      renderActiveTab();
+    }
+
+    function saveBuilderRule() {
+      const draft = JSON.parse(JSON.stringify(state.builderDraft));
+      const existingIdx = state.profiles.findIndex(w => w.id === draft.id);
+      if (existingIdx >= 0) {
+        state.profiles[existingIdx] = draft;
+      } else {
+        state.profiles.unshift(draft);
+      }
+      updateTelemetryDisplays();
+      switchTab('profiles');
+      showPhoneToast('Saved & Synced to :engine', `"${draft.name}" persisted to Room DB`, 'SYNCED');
+    }
+
+    // =========================================================================
+    // TAB 3: ENGINE (Preserving s3_engine.png Real Process & Memory Telemetry)
+    // =========================================================================
+    function renderEngineTab(container) {
+      const heap = getCurrentHeapMb();
+      const pct = Math.round((heap / 50.0) * 100);
+
+      container.innerHTML = `
+        <span class="text-[11px] font-mono font-semibold tracking-wider text-zinc-400 block">ENGINE & MEMORY TELEMETRY</span>
+
+        <!-- Card 1: ECA Foreground Service (:engine PID 8249) -->
+        <div class="bg-oled-surface border border-oled-border rounded-2xl p-4 space-y-2.5">
+          <div class="text-xs text-zinc-400 font-medium">ECA Foreground Service (:engine)</div>
+          <div class="font-display font-bold text-lg ${state.engine.running ? 'text-m3-tertiary' : 'text-m3-error'}">
+            ${state.engine.running ? `RUNNING (PID ${state.engine.pid})` : 'STOPPED'}
+          </div>
+          <div class="text-xs text-zinc-400 font-mono">
+            UI Process PID: ${state.engine.uiPid} • Isolated from :engine
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button onclick="toggleEngineService()" class="px-4 py-2 rounded-full font-semibold text-xs transition cursor-pointer ${state.engine.running ? 'bg-[#E54D42] text-white hover:brightness-110' : 'bg-m3-mint text-m3-onMint'}">
+              ${state.engine.running ? 'Stop :engine' : 'Start :engine'}
+            </button>
+            <button onclick="updateTelemetryDisplays(); renderActiveTab(); showPhoneToast('Telemetry Refreshed', ':engine heap sampled at ' + getCurrentHeapMb() + ' MB', 'OK')" class="px-4 py-2 rounded-full bg-oled-surfaceHigh hover:bg-oled-surfaceHighest border border-oled-border text-zinc-200 font-medium text-xs transition cursor-pointer">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: Android 17 MemoryLimiter (<50 MB Budget) -->
+        <div class="bg-oled-surface border border-oled-border rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-zinc-400 font-medium">Android 17 MemoryLimiter (&lt;50 MB Budget)</span>
+            <span class="text-[10px] font-mono text-m3-tertiary">${pct}%</span>
+          </div>
+          <div class="font-display font-bold text-base text-white">
+            :engine Heap: ${heap.toFixed(2)} MB / 50.00 MB
+          </div>
+          <div class="w-full h-2 rounded-full bg-oled-surfaceHighest overflow-hidden">
+            <div class="h-full bg-m3-mint rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+          </div>
+          <div class="text-[11px] text-zinc-400">
+            :ui Heap: 40.94 MB (released when UI closes)
+          </div>
+          <div class="text-[11px] font-mono text-zinc-400">
+            REASON_LOW_MEMORY Exits: 0 • Last: None
+          </div>
+        </div>
+
+        <!-- Card 3: Privileged Execution (Shizuku) -->
+        <div class="bg-oled-surface border border-oled-border rounded-2xl p-4 space-y-2.5 mb-3">
+          <div class="text-xs text-zinc-400 font-medium">Privileged Execution (Shizuku)</div>
+          <div class="font-display font-bold text-base ${state.engine.shizukuConnected ? 'text-m3-tertiary' : 'text-m3-amber'}">
+            ${state.engine.shizukuConnected ? 'Shizuku Service Active (UID 2000)' : 'Shizuku Service Offline'}
+          </div>
+          <button onclick="toggleShizukuBinder()" class="px-4 py-2 rounded-full bg-m3-primary text-m3-onPrimary font-semibold text-xs hover:brightness-110 transition cursor-pointer">
+            ${state.engine.shizukuConnected ? 'Revoke / Test Rebind' : 'Request Shizuku Permission'}
+          </button>
+        </div>
+      `;
+    }
+
+    function toggleEngineService() {
+      state.engine.running = !state.engine.running;
+      updateTelemetryDisplays();
+      renderActiveTab();
+      showPhoneToast(
+        state.engine.running ? ':engine Started' : ':engine Stopped',
+        state.engine.running ? `PID ${state.engine.pid} bound (9.9 MB)` : 'Background ECA service halted',
+        state.engine.running ? 'RUNNING' : 'STOPPED',
+        !state.engine.running
+      );
+    }
+
+    function toggleShizukuBinder() {
+      state.engine.shizukuConnected = !state.engine.shizukuConnected;
+      updateTelemetryDisplays();
+      renderActiveTab();
+      showPhoneToast(
+        state.engine.shizukuConnected ? 'Shizuku Permission Granted' : 'Shizuku Disconnected',
+        state.engine.shizukuConnected ? 'ADB shell privileges bound (UID 2000)' : 'Privileged commands paused',
+        state.engine.shizukuConnected ? 'UID 2000' : 'OFFLINE',
+        !state.engine.shizukuConnected
+      );
+    }
+
+    // =========================================================================
+    // TAB 4: EXECUTION LOGS (Upgrade #4: Scannable Compact Rows + Filter Chips)
+    // =========================================================================
+    function renderLogsTab(container) {
+      const filtered = state.logs.filter(l => state.logFilter === 'ALL' || l.status === state.logFilter);
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-mono font-semibold tracking-wider text-zinc-400">EXECUTION LOGS</span>
+          <button onclick="state.logs = []; renderActiveTab()" class="px-3 py-1 rounded-full border border-oled-border text-[11px] text-zinc-300 hover:text-m3-error hover:border-m3-error/40 transition cursor-pointer">
+            Clear
+          </button>
+        </div>
+
+        <!-- Scannable Status Filter Chips -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          ${[
+            { key: 'ALL', label: 'All' },
+            { key: 'EXECUTED', label: 'Executed' },
+            { key: 'MANUAL_RUN', label: 'Manual' },
+            { key: 'SKIPPED', label: 'Skipped' }
+          ].map(chip => {
+            const active = state.logFilter === chip.key;
+            return `<button onclick="state.logFilter='${chip.key}'; renderActiveTab()" class="px-2.5 py-1 rounded-lg text-[10px] font-medium transition cursor-pointer ${active ? 'bg-m3-secondaryContainer text-white border border-m3-primary/35' : 'bg-oled-surface text-zinc-400 border border-oled-border'}">${chip.label}</button>`;
+          }).join('')}
+        </div>
+
+        <!-- Compact Scannable Log Rows -->
+        <div class="space-y-2 pb-4">
+          ${filtered.length === 0 ? `
+            <div class="text-xs text-zinc-500 py-8 text-center">No ECA executions logged yet.</div>
+          ` : filtered.map(log => {
+            const badgeStyle = log.status === 'EXECUTED'
+              ? 'bg-m3-tertiaryContainer/80 text-m3-tertiary border-m3-tertiary/30'
+              : log.status === 'MANUAL_RUN'
+                ? 'bg-m3-primaryContainer/80 text-m3-primary border-m3-primary/30'
+                : 'bg-m3-amberContainer/70 text-m3-amber border-m3-amber/30';
+
+            return `
+              <div onclick="toggleLogExpand('${log.id}')" class="bg-oled-surface border border-oled-border hover:border-zinc-700 rounded-xl px-3 py-2.5 cursor-pointer transition space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${badgeStyle}">${log.status}</span>
+                    <span class="font-display font-semibold text-xs text-white truncate">${log.workflowTitle}</span>
+                  </div>
+                  <span class="font-mono text-[10px] text-zinc-500 shrink-0">${log.timestamp}</span>
+                </div>
+                <div class="text-[11px] text-zinc-400 truncate">${log.summary}</div>
+                ${log.expanded ? `
+                  <pre class="mt-1.5 p-2 rounded-lg bg-oled-phone border border-oled-border font-mono text-[10px] text-zinc-300 whitespace-pre-wrap leading-relaxed">${log.details}</pre>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function toggleLogExpand(logId) {
+      const log = state.logs.find(l => l.id === logId);
+      if (log) {
+        log.expanded = !log.expanded;
+        renderActiveTab();
+      }
+    }
+
+    function renderActiveTab() {
+      const viewport = document.getElementById('tabViewport');
+      if (state.activeTab === 'profiles') renderProfilesTab(viewport);
+      else if (state.activeTab === 'builder') renderBuilderTab(viewport);
+      else if (state.activeTab === 'engine') renderEngineTab(viewport);
+      else if (state.activeTab === 'logs') renderLogsTab(viewport);
+    }
+
+    // =========================================================================
+    // REAL ECA EVALUATOR & OS EVENT SIMULATOR LOGIC
+    // =========================================================================
+    function getNowTimeStr() {
+      return new Date().toTimeString().split(' ')[0];
+    }
+
+    function appendExecutionLog(workflowId, workflowTitle, status, summary, details) {
+      state.logs.unshift({
+        id: 'log-' + Date.now() + Math.random().toString(16).slice(2, 5),
+        workflowId,
+        workflowTitle,
+        status,
+        timestamp: getNowTimeStr(),
+        summary,
+        details,
+        expanded: false
+      });
+      if (state.activeTab === 'logs') renderActiveTab();
+    }
+
+    function evaluateConditions(wf) {
+      const activeConds = wf.conditions.filter(c => c.enabled);
+      if (activeConds.length === 0) return { passed: true, trace: 'ALWAYS (No condition)' };
+
+      const results = activeConds.map(c => {
+        let ok = true;
+        if (c.type === 'BATTERY_BELOW') ok = state.device.battery < Number(c.param || 30);
+        else if (c.type === 'SHIZUKU_READY') ok = state.engine.shizukuConnected;
+        else if (c.type === 'WIFI_CONNECTED') ok = state.device.wifiConnected;
+        return { label: formatConditionBadge(c), ok };
+      });
+
+      const combined = wf.logicGate === 'AND'
+        ? results.every(r => r.ok)
+        : results.some(r => r.ok);
+
+      const trace = results.map(r => `${r.label} → ${r.ok}`).join(` ${wf.logicGate} `);
+      return { passed: combined, trace };
+    }
+
+    function setSimulatedBattery(val) {
+      state.device.battery = Number(val);
+      updateTelemetryDisplays();
+    }
+
+    function executeWorkflowManual(wfId) {
+      const wf = state.profiles.find(w => w.id === wfId);
+      if (!wf) return;
+
+      if (!state.engine.running) {
+        showPhoneToast(':engine Stopped', 'Start EcaForegroundService in Engine tab.', 'OFFLINE', true);
+        return;
+      }
+
+      appendExecutionLog(
+        wf.id,
+        wf.name,
+        'MANUAL_RUN',
+        `Running ${wf.actions.length} task step(s) for '${wf.name}'`,
+        `Dispatched from :ui PID ${state.engine.uiPid} → :engine PID ${state.engine.pid}`
+      );
+
+      const summary = wf.actions[0]?.command || 'Executed';
+      appendExecutionLog(
+        wf.id,
+        wf.name,
+        'EXECUTED',
+        summary,
+        wf.actions.map((a, i) => `Step ${i + 1} [${a.type}]: ${a.command} → exit 0`).join('\n')
+      );
+
+      if (wf.actions.some(a => a.command.includes('wifi disable'))) {
+        state.device.wifiConnected = false;
+        updateTelemetryDisplays();
+      }
+
+      showPhoneToast(`Executed '${wf.name}'`, summary, '11ms');
+    }
+
+    function simulateAppLaunch(pkgName, appLabel) {
+      if (!state.engine.running) {
+        showPhoneToast(':engine Stopped', 'Start EcaForegroundService first.', 'OFFLINE', true);
+        return;
+      }
+
+      const matching = state.profiles.filter(w =>
+        w.enabled && w.triggers.some(t => t.type === 'APP_LAUNCH' && t.param === pkgName)
+      );
+
+      if (matching.length === 0) {
+        showPhoneToast(`Launched ${appLabel}`, `No active profile watching ${pkgName}`, 'NO MATCH');
+        return;
+      }
+
+      matching.forEach(wf => {
+        const cond = evaluateConditions(wf);
+        if (cond.passed) {
+          appendExecutionLog(
+            wf.id,
+            wf.name,
+            'EXECUTED',
+            `Intercepted ${appLabel} (${pkgName})`,
+            `Conditions: ${cond.trace}\nAction: ${wf.actions.map(a => a.command).join('; ')}`
+          );
+          if (pkgName === 'com.nytimes.games.wordle') {
+            document.getElementById('interceptorOverlay').classList.remove('hidden');
+          } else {
+            showPhoneToast(`${wf.name} Fired`, wf.actions[0]?.command || 'Executed', '14ms');
+          }
+        } else {
+          appendExecutionLog(
+            wf.id,
+            wf.name,
+            'SKIPPED',
+            `Condition FALSE for ${appLabel} (Battery: ${state.device.battery}%)`,
+            `Evaluated: ${cond.trace}`
+          );
+          showPhoneToast(`${appLabel} Allowed`, `Rule skipped (Battery ${state.device.battery}% ≥ 30%)`, 'SKIPPED');
+        }
+      });
+    }
+
+    function simulateOsEvent(eventType) {
+      if (!state.engine.running) {
+        showPhoneToast(':engine Stopped', 'Start EcaForegroundService first.', 'OFFLINE', true);
+        return;
+      }
+
+      if (eventType === 'WIFI_DISCONNECTED') {
+        state.device.wifiConnected = !state.device.wifiConnected;
+        updateTelemetryDisplays();
+
+        if (!state.device.wifiConnected) {
+          const wf = state.profiles.find(w => w.id === 'wf-wifi-guard');
+          if (wf && wf.enabled) {
+            const cond = evaluateConditions(wf);
+            if (cond.passed) {
+              appendExecutionLog(wf.id, wf.name, 'EXECUTED', 'Shizuku: svc wifi disable (exit 0)', `Trigger: WLAN_LOST • ${cond.trace}`);
+              showPhoneToast('Cellular Battery Saver', 'Shizuku disabled Wi-Fi radio', '12ms');
+            } else {
+              appendExecutionLog(wf.id, wf.name, 'SKIPPED', 'Skipped: Shizuku Service Offline', `Evaluated: ${cond.trace}`);
+              showPhoneToast('Rule Skipped', 'Shizuku binder offline', 'SKIPPED', true);
+            }
+          }
+        } else {
+          showPhoneToast('Wi-Fi Reconnected', 'WLAN state restored', 'WLAN');
+        }
+      }
+
+      if (eventType === 'TAP_BUBBLE') {
+        toggleAppBubble(true);
+        fireBubbleMacro();
+      }
+    }
+
+    function toggleAppBubble(show) {
+      state.bubblePinned = show;
+      document.getElementById('appBubbleOverlay').classList.toggle('hidden', !show);
+    }
+
+    function fireBubbleMacro() {
+      const wf = state.profiles.find(w => w.id === 'wf-quick-bubble') || state.profiles[0];
+      appendExecutionLog(
+        wf.id,
+        wf.name,
+        'EXECUTED',
+        'Notification posted: Kinetix Macro',
+        'Trigger: MANUAL_BUBBLE (BubbleMacroActivity trampoline finished in 7ms)'
+      );
+      showPhoneToast('Notification posted: Kinetix Macro', `Triggered via Android 17 floating Bubble`, '7ms');
+    }
+
+    function resolveInterceptor(solved) {
+      document.getElementById('interceptorOverlay').classList.add('hidden');
+      if (solved) {
+        appendExecutionLog(
+          'wf-wordle',
+          'Wordle Battery Guard',
+          'EXECUTED',
+          'Wordle gate solved (SHIZU) → 10m unlock granted',
+          'User solved prompt; temporary exception added to :engine.'
+        );
+        showPhoneToast('Puzzle Solved: SHIZU', 'Wordle unlocked for 10 minutes', 'UNLOCKED');
+      } else {
+        appendExecutionLog(
+          'wf-wordle',
+          'Wordle Battery Guard',
+          'EXECUTED',
+          'Shizuku: am force-stop com.nytimes.games.wordle',
+          'Executed via UID 2000 shell → exit 0'
+        );
+        showPhoneToast('Wordle Force-Stopped', 'am force-stop com.nytimes.games.wordle', '9ms');
+      }
+    }
+
+    function resetSimulatedDeviceState() {
+      state.device.battery = 84;
+      document.getElementById('batterySlider').value = 84;
+      state.device.wifiConnected = true;
+      state.engine.running = true;
+      state.engine.shizukuConnected = true;
+      document.getElementById('interceptorOverlay').classList.add('hidden');
+      updateTelemetryDisplays();
+      renderActiveTab();
+      showPhoneToast('Device State Reset', 'Battery 84% • Wi-Fi On • Shizuku Ready', 'RESET');
+    }
+
+    // Initialize prototype on load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateTelemetryDisplays();
+      switchTab('profiles');
+    });
+  </script>
+</body>
+</html>
